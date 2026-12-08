@@ -22,7 +22,7 @@ sciter.dll
 src/bridge_generated.rs
 src/bridge_generated.io.rs
 *deb
-rustdesk
+/rustdesk
 *.cache
 # appimage
 appimage/AppDir
@@ -60,3 +60,23 @@ flutter/web/
 /third_party/libdrmtap/
 # Local git worktrees
 .worktrees/
+
+# 宝东远程：品牌与编译必需的图片/图标资源必须入库（覆盖上面的 *png/*svg 规则）
+# res/ 图标、flutter/assets/ 素材、Android 图标、龙标 logo 等均为编译与 UI 必需
+!res/
+!res/**
+!flutter/assets/
+!flutter/assets/**
+!flutter/android/app/src/main/res/
+!flutter/android/app/src/main/res/**
+!fastlane/metadata/android/
+!fastlane/metadata/android/**
+!libs/clipboard/
+!libs/clipboard/**
+!libs/portable/src/res/
+!libs/portable/src/res/**
+!**/*.png
+!**/*.svg
+!**/*.ico
+!**/*.jpg
+!**/*.jpeg

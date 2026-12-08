@@ -3336,9 +3336,11 @@ mod tests {
 
     #[test]
     fn test_api_server_from_bare_ipv6_rendezvous_server() {
+        // 宝东远程定制：get_api_server_ 固定返回编译期内置的专用 API 服务器，
+        // 不再从 custom/rendezvous 推导，因此期望值为内置地址。
         assert_eq!(
             get_api_server_("".to_owned(), "2001:db8::1".to_owned()),
-            "http://[2001:db8::1]:21114"
+            "http://10.107.10.50:21114"
         );
     }
 
