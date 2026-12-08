@@ -1,0 +1,29 @@
+name: Full Flutter CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths-ignore:
+    - "docs/**"
+    - "README.md"
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - ".github/**"
+      - "docs/**"
+      - "README.md"
+      - "res/**"
+      - "appimage/**"
+      - "flatpak/**"
+
+# 被调用的 flutter-build.yml 中 generate-sbom / publish-signed-update-metadata
+# 两个 job 声明了 contents: write，GitHub 会静态校验调用方权限，必须在此放开
+permissions:
+  contents: write
+
+jobs:
+  run-ci:
+    uses: ./.github/workflows/flutter-build.yml
+    with:
+      upload-artifact: false
