@@ -1,5 +1,7 @@
 # RustDesk Guide
 
+> 本仓库为宝东远程（BDYC）定制分支，基于 RustDesk v1.5.3；上游为 rustdesk/rustdesk。
+
 ## Project Layout
 
 ### Directory Structure
