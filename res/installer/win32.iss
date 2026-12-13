@@ -53,7 +53,8 @@ RestartApplications=no
 RestartIfNeededByRun=no
 
 [Languages]
-Name: "chs"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"
+; 使用仓库自带的中文语言包，避免依赖 Inno Setup 安装目录（CI 环境默认无此文件）
+Name: "chs"; MessagesFile: "ChineseSimplified.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加任务："; Flags: checkedonce
