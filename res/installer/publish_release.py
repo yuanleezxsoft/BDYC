@@ -17,6 +17,14 @@ import sys
 import urllib.parse
 import urllib.request
 
+# Windows 控制台默认 cp1252，print 中文会抛 UnicodeEncodeError，
+# 强制把 stdout/stderr 切成 UTF-8，兼容中文 Release 说明与日志。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
 API = "https://api.github.com"
 UA = "bdyc-release/1.0"
 
@@ -72,7 +80,10 @@ def main():
                 "- 内置服务器与密钥，隐藏网络设置\n"
                 "- 极简界面，无设置入口\n"
                 "- 静默自动更新\n\n"
-                "资产：安装版为带界面的安装包；便携版为自解压版（重命名为 *-install.exe 可触发安装）；zip 为完整目录。"
+                "资产说明（GitHub 会剥离资产名中的中文，故下载后为英文名）：\n"
+                f"- BDYC-{version}-install.exe = 32位安装版（带界面安装包）\n"
+                f"- BDYC-{version}-portable.exe = 32位便携版（自解压，重命名为 *-install.exe 可触发安装）\n"
+                f"- BDYC-{version}.zip = 完整目录"
             ),
             "prerelease": True,
             "draft": False,
@@ -81,9 +92,23 @@ def main():
     upload_url = release["upload_url"].split("{", 1)[0]
     print(f"已创建 Release: {release.get('html_url')}")
 
-    # 逐个上传；name 用查询参数并做 UTF-8 百分号编码
+    # 逐个上传。GitHub Releases 的 asset 名不支持中文（服务端会剥离非 ASCII），
+    # 因此把中文产物名映射成稳定的 ASCII 名上传，中文说明写在 Release 正文里。
+    def ascii_asset_name(name):
+        n = os.path.basename(name)
+        low = n.lower()
+        if "安装" in n:
+            return f"BDYC-{version}-install.exe"
+        if "便携" in n:
+            return f"BDYC-{version}-portable.exe"
+        if low.endswith(".zip"):
+            return f"BDYC-{version}.zip"
+        # 兜底：非 ASCII 字符替换为下划线
+        safe = "".join(c if ord(c) < 128 else "_" for c in n)
+        return safe or "asset.bin"
+
     for path in files:
-        name = os.path.basename(path)
+        name = ascii_asset_name(path)
         url = upload_url + "?name=" + urllib.parse.quote(name)
         with open(path, "rb") as fh:
             data = fh.read()
@@ -101,7 +126,7 @@ def main():
         )
         with urllib.request.urlopen(req, timeout=900) as resp:
             out = json.loads(resp.read())
-        print(f"已上传资产: {out.get('name')} ({out.get('size')} bytes)")
+        print(f"已上传资产: {name} -> {out.get('name')} ({out.get('size')} bytes)")
 
     print("发布完成:", release.get("html_url"))
 

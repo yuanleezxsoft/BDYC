@@ -172,6 +172,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
+          VERSION: ${{ env.VERSION }}
+          PYTHONIOENCODING: utf-8
         run: |
           python3 res/installer/publish_release.py \
             "./out/宝东远程-32位-安装版.exe" \
