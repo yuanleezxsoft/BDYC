@@ -110,12 +110,16 @@ jobs:
         shell: bash
         run: |
           sed -i '/dpiAware/d' res/manifest.xml
+          # 便携版解压后的主程序命名为「宝东远程.exe」（与安装版一致），
+          # 打包时临时改名，打包完成后恢复 rustdesk.exe 供后续 Inno Setup 使用。
+          mv ./Release/rustdesk.exe "./Release/宝东远程.exe"
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../Release/ -o . -e ../../Release/rustdesk.exe
+          python3 ./generate.py -f ../../Release/ -o . -e "../../Release/宝东远程.exe"
           popd
+          mv "./Release/宝东远程.exe" ./Release/rustdesk.exe
           mkdir -p ./out
-          mv ./target/release/rustdesk-portable-packer.exe "./out/宝东远程-32位-便携版.exe"
+          mv ./target/release/rustdesk-portable-packer.exe "./out/宝东远程-32位-便携版-install.exe"
 
       - name: Package Release folder
         shell: bash
@@ -141,7 +145,7 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: 宝东远程-32位-便携版
-          path: ./out/宝东远程-32位-便携版.exe
+          path: ./out/宝东远程-32位-便携版-install.exe
           if-no-files-found: error
 
       - name: Upload Installer
@@ -160,11 +164,13 @@ jobs:
 
       - name: Publish Release (on tag)
         if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
-        with:
-          prerelease: true
-          tag_name: ${{ github.ref_name }}
-          files: |
-            ./out/宝东远程-32位-安装版.exe
-            ./out/宝东远程-32位-便携版.exe
-            ./out/宝东远程-32位.zip
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 res/installer/publish_release.py \
+            "./out/宝东远程-32位-安装版.exe" \
+            "./out/宝东远程-32位-便携版-install.exe" \
+            "./out/宝东远程-32位.zip"
