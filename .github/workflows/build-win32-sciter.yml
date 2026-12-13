@@ -124,11 +124,30 @@ jobs:
           # 打进 zip，保留完整安装文件（含 sciter.dll、驱动等）
           powershell -Command "Compress-Archive -Path * -DestinationPath '../out/宝东远程-32位.zip' -Force"
 
+      - name: Build installer (Inno Setup)
+        shell: powershell
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "C:\Program Files\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found" }
+          & $iscc "/DMyAppVersion=$env:VERSION" "res\installer\win32.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compile failed: $LASTEXITCODE" }
+          if (-not (Test-Path ".\out\宝东远程-32位-安装版.exe")) { throw "installer not produced" }
+          Get-Item ".\out\宝东远程-32位-安装版.exe" | Format-List Name,Length
+
       - name: Upload EXE
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: 宝东远程-32位-便携版
           path: ./out/宝东远程-32位-便携版.exe
+          if-no-files-found: error
+
+      - name: Upload Installer
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: 宝东远程-32位-安装版
+          path: ./out/宝东远程-32位-安装版.exe
           if-no-files-found: error
 
       - name: Upload ZIP
@@ -145,5 +164,6 @@ jobs:
           prerelease: true
           tag_name: ${{ github.ref_name }}
           files: |
+            ./out/宝东远程-32位-安装版.exe
             ./out/宝东远程-32位-便携版.exe
             ./out/宝东远程-32位.zip

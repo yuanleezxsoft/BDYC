@@ -323,6 +323,11 @@ impl RendezvousMediator {
         if crate::platform::is_installed() && crate::is_server() {
             crate::updater::start_auto_update();
         }
+        // 宝东远程 32 位极简版：安装版在界面进程内静默检查自有 Release 更新
+        #[cfg(all(target_os = "windows", target_pointer_width = "32"))]
+        if crate::platform::is_installed() && !crate::is_server() {
+            crate::bdyc_update::start();
+        }
         check_zombie();
         let server = new_server();
         if config::option2bool("stop-service", &Config::get_option("stop-service")) {

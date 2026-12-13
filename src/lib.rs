@@ -62,6 +62,9 @@ mod whiteboard;
 
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod updater;
+// 宝东远程 32 位极简版：静默自动更新（读自有 GitHub Release）
+#[cfg(all(target_os = "windows", target_pointer_width = "32"))]
+mod bdyc_update;
 
 mod ui_cm_interface;
 mod ui_interface;
