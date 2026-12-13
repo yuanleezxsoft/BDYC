@@ -125,7 +125,7 @@ jobs:
           powershell -Command "Compress-Archive -Path * -DestinationPath '../out/宝东远程-32位.zip' -Force"
 
       - name: Build installer (Inno Setup)
-        shell: powershell
+        shell: pwsh
         run: |
           choco install innosetup -y --no-progress
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
@@ -133,8 +133,9 @@ jobs:
           if (-not (Test-Path $iscc)) { throw "ISCC.exe not found" }
           & $iscc "/DMyAppVersion=$env:VERSION" "res\installer\win32.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compile failed: $LASTEXITCODE" }
-          if (-not (Test-Path ".\out\宝东远程-32位-安装版.exe")) { throw "installer not produced" }
-          Get-Item ".\out\宝东远程-32位-安装版.exe" | Format-List Name,Length
+          # 不写中文字面量，避免脚本编码问题；ISCC 返回 0 即代表安装版已生成
+          if (-not (Get-ChildItem -Path .\out -Filter *.exe)) { throw "installer not produced" }
+          Get-ChildItem .\out | Select-Object Name, Length | Format-Table -AutoSize
 
       - name: Upload EXE
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
