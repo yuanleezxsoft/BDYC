@@ -717,6 +717,11 @@ impl UI {
         }
         .to_string()
     }
+
+    // 宝东远程 32位极简版：主界面“退出”按钮，直接退出整个程序。
+    fn quit(&self) {
+        crate::platform::quit_gui();
+    }
 }
 
 impl sciter::EventHandler for UI {
@@ -729,6 +734,7 @@ impl sciter::EventHandler for UI {
         fn is_outgoing_only();
         fn is_incoming_only();
         fn is_disable_settings();
+        fn quit();
         fn is_disable_account();
         fn is_disable_installation();
         fn is_disable_ab();

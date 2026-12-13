@@ -150,7 +150,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
                 Expanded(child: Container())
               ],
             ),
-            if (isOutgoingOnly)
+            if (isOutgoingOnly && !bind.isDisableSettings())
               Positioned(
                 bottom: 6,
                 left: 12,
@@ -259,6 +259,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   }
 
   Widget buildPopupMenu(BuildContext context) {
+    // 32 位极简版：禁用设置时彻底不渲染该入口，确保界面无任何可进入设置的按钮。
+    if (bind.isDisableSettings()) return const SizedBox.shrink();
     final textColor = Theme.of(context).textTheme.titleLarge?.color;
     RxBool hover = false.obs;
     return InkWell(

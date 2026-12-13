@@ -20,6 +20,8 @@ class DesktopTabPage extends StatefulWidget {
 
   static void onAddSetting(
       {SettingsTabKey initialPage = SettingsTabKey.general}) {
+    // 32 位极简版：设置被全局禁用时，任何调用路径都直接拦截，无法打开设置页。
+    if (bind.isDisableSettings()) return;
     try {
       DesktopTabController tabController = Get.find<DesktopTabController>();
       tabController.add(TabInfo(

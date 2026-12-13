@@ -2742,6 +2742,20 @@ pub fn set_builtin_server_config() {
         .write()
         .unwrap()
         .insert(keys::OPTION_HIDE_NETWORK_SETTINGS.to_owned(), "Y".to_owned());
+    // 32 位极简版：全局禁用设置。写入硬选项 disable-settings=Y，
+    // 使所有平台（桌面/移动）的 is_disable_settings() 返回 true，
+    // 从而隐藏一切进入设置的入口（主页 ⋮ 菜单、设置图标、托盘设置等）。
+    config::HARD_SETTINGS
+        .write()
+        .unwrap()
+        .insert("disable-settings".to_owned(), "Y".to_owned());
+    // 32 位极简版：纯被控端模式（conn-type=incoming）。
+    // 界面变为参考图的窄窗口：只有本机 ID、一次性密码、退出与就绪状态，
+    // 不含右侧“连接远程桌面”面板，也不出现任何主动连接/设置入口。
+    config::HARD_SETTINGS
+        .write()
+        .unwrap()
+        .insert("conn-type".to_owned(), "incoming".to_owned());
     // 定制：被控端固定密码（安全页"设置固定密码"）内置为 Bdxxyl30542。
     // 仅在当前未设置固定密码时写入（落盘为哈希加密存储，不存明文）；
     // 用户之后仍可在界面上手动更改。验证方式保持默认"同时使用两种密码"。

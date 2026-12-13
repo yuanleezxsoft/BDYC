@@ -1,0 +1,149 @@
+name: Build Windows 32-bit (宝东远程 极简版)
+
+# 宝东远程 32 位极简版专用构建。
+# 只构建 Windows x86（Sciter 原生界面，Flutter 不支持 32 位）。
+# 手动触发，或推送以 win32- 开头的 tag 时触发；不会跑全套 25 个 job，避免耗尽 Actions 配额。
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'win32-*'
+
+permissions:
+  contents: write
+
+env:
+  LLVM_VERSION: "15.0.6"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+
+jobs:
+  build-win32-sciter:
+    name: Windows x86 (i686-pc-windows-msvc)
+    runs-on: windows-2022
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Resolve version from Cargo.toml
+        shell: bash
+        run: |
+          v=$(grep -m1 '^version' Cargo.toml | sed -E 's/version *= *"([^"]+)".*/\1/')
+          if [ -z "$v" ]; then echo "failed to read version"; exit 1; fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          echo "构建版本: $v"
+
+      - name: Install 32-bit LLVM and Clang
+        uses: rustdesk-org/install-llvm-action-32bit@6aa7d9ad3df84dff01cd4596dd0fc880a7f47fce # commit 2026-05-26
+        with:
+          version: ${{ env.LLVM_VERSION }}
+
+      - name: Install Rust i686 toolchain (nightly for abi_thiscall)
+        shell: bash
+        run: |
+          rustup toolchain install nightly-2023-10-13-i686-pc-windows-msvc \
+            --target i686-pc-windows-msvc --component rustfmt \
+            --profile minimal --no-self-update --force-non-host
+          rustup default nightly-2023-10-13-i686-pc-windows-msvc --force-non-host
+
+      - name: Setup vcpkg
+        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotCache: true
+
+      - name: Install vcpkg dependencies (x86 static)
+        shell: bash
+        env:
+          VCPKG_BINARY_SOURCES: "clear"
+          VCPKG_DEFAULT_HOST_TRIPLET: x86-windows-static
+        run: |
+          if ! $VCPKG_ROOT/vcpkg install --triplet x86-windows-static \
+            --x-install-root="$VCPKG_ROOT/installed"; then
+            find "${VCPKG_ROOT}/" -name "*.log" | while read -r f; do
+              echo "=== $f ==="; cat "$f"; echo
+            done
+            exit 1
+          fi
+
+      - name: Build rustdesk (32-bit Sciter, inline)
+        id: build
+        shell: bash
+        run: |
+          python3 res/inline-sciter.py
+          # Patch sciter to x86 branch and pin the known-good revision
+          sed -i 's/branch = "dyn"/branch = "dyn_x86"/g' ./Cargo.toml
+          cargo update -p sciter-rs --precise 674e07d3066ca9a92ced3816203ab6b652629d1e
+          cargo build --locked --features inline,vram,hwcodec --release --bins
+          mkdir -p ./Release
+          mv ./target/release/rustdesk.exe ./Release/rustdesk.exe
+          curl -LJ -o ./Release/sciter.dll https://github.com/c-smile/sciter-sdk/raw/f33df075d9eb2f8d252cb88f1b2c8096e56197ed/bin.win/x32/sciter.dll
+          echo "285f3e6a051a7c61845cd7e4d2120781b6bdf411239f70a85c65b38a52d38f28  ./Release/sciter.dll" | sha256sum -c -
+          echo "output_folder=./Release" >> "$GITHUB_OUTPUT"
+          curl -LJ -o ./usbmmidd_v2.zip https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip
+          echo "629b51e9944762bae73948171c65d09a79595cf4c771a82ebc003fbba5b24f51  usbmmidd_v2.zip" | sha256sum -c -
+          unzip usbmmidd_v2.zip
+          # 保留 x64 驱动安装程序：32 位程序在 64 位系统上需要 x64 版本安装驱动
+          rm -rf ./usbmmidd_v2/deviceinstaller.exe ./usbmmidd_v2/usbmmidd.bat
+          mv ./usbmmidd_v2 ./Release || true
+
+      - name: Verify 32-bit build
+        shell: powershell
+        run: |
+          $f = '.\Release\rustdesk.exe'
+          if (-not (Test-Path $f)) { throw "rustdesk.exe not found" }
+          # 断言为 32 位 PE（0x014C = IMAGE_FILE_MACHINE_I386）
+          $fs = [System.IO.File]::OpenRead((Resolve-Path $f))
+          $br = New-Object System.IO.BinaryReader($fs)
+          $fs.Seek(0x3C, 'Begin') | Out-Null
+          $peOff = $br.ReadInt32()
+          $fs.Seek($peOff + 4, 'Begin') | Out-Null
+          $machine = $br.ReadUInt16()
+          $br.Close(); $fs.Close()
+          Write-Host ("Machine=0x{0:X4}" -f $machine)
+          if ($machine -ne 0x014C) { throw "Not a 32-bit executable (machine=0x$('{0:X4}' -f $machine))" }
+
+      - name: Build portable self-extracting exe
+        shell: bash
+        run: |
+          sed -i '/dpiAware/d' res/manifest.xml
+          pushd ./libs/portable
+          pip3 install -r requirements.txt
+          python3 ./generate.py -f ../../Release/ -o . -e ../../Release/rustdesk.exe
+          popd
+          mkdir -p ./out
+          mv ./target/release/rustdesk-portable-packer.exe "./out/宝东远程-32位-便携版.exe"
+
+      - name: Package Release folder
+        shell: bash
+        run: |
+          cd ./Release
+          # 打进 zip，保留完整安装文件（含 sciter.dll、驱动等）
+          powershell -Command "Compress-Archive -Path * -DestinationPath '../out/宝东远程-32位.zip' -Force"
+
+      - name: Upload EXE
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: 宝东远程-32位-便携版
+          path: ./out/宝东远程-32位-便携版.exe
+          if-no-files-found: error
+
+      - name: Upload ZIP
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: 宝东远程-32位-完整包
+          path: ./out/宝东远程-32位.zip
+          if-no-files-found: error
+
+      - name: Publish Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
+        with:
+          prerelease: true
+          tag_name: ${{ github.ref_name }}
+          files: |
+            ./out/宝东远程-32位-便携版.exe
+            ./out/宝东远程-32位.zip
