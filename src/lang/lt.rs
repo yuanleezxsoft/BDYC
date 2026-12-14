@@ -44,7 +44,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("id_change_tip", "Leidžiami tik simboliai a–z, A–Z, 0–9 ir _ (pabraukimas). Pirmoji raidė turi būti a-z, A-Z. Ilgis nuo 6 iki 16."),
         ("Website", "Interneto svetainė"),
         ("About", "Apie"),
-        ("Slogan_tip", "Sukurta su siela šiame beprotiškame pasaulyje!"),
+        ("Slogan_tip", "安全 · 稳定 · 高效 的远程控制"),
         ("Privacy Statement", "Privatumo pareiškimas"),
         ("Mute", "Nutildyti"),
         ("Build Date", "Sukūrimo data"),
