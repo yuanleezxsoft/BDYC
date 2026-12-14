@@ -1379,7 +1379,7 @@ impl RendezvousMediator {
     fn get_relay_server(&self, provided_by_rendezvous_server: String) -> String {
         // 定制：直接返回编译期硬编码的专用中继服务器，不读磁盘配置。
         let _ = provided_by_rendezvous_server;
-        return "10.107.10.50:21117".to_owned();
+        return "192.168.200.100:21117".to_owned();
         #[allow(unreachable_code)]
         let mut relay_server = Config::get_option("relay-server");
         if relay_server.is_empty() {

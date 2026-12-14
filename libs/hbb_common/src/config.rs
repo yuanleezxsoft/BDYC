@@ -68,7 +68,7 @@ lazy_static::lazy_static! {
     static ref ONLINE: Mutex<HashMap<String, i64>> = Default::default();
     pub static ref PROD_RENDEZVOUS_SERVER: RwLock<String> = RwLock::new("".to_owned());
     pub static ref EXE_RENDEZVOUS_SERVER: RwLock<String> = Default::default();
-    pub static ref APP_NAME: RwLock<String> = RwLock::new("宝东远程".to_owned());
+    pub static ref APP_NAME: RwLock<String> = RwLock::new("专业定制RustDesk".to_owned());
     static ref KEY_PAIR: Mutex<Option<KeyPair>> = Default::default();
     static ref USER_DEFAULT_CONFIG: RwLock<(UserDefaultConfig, Instant)> = RwLock::new((UserDefaultConfig::load(), Instant::now()));
     pub static ref NEW_STORED_PEER_CONFIG: Mutex<HashSet<String>> = Default::default();
@@ -114,7 +114,7 @@ const CHARS: &[char] = &[
 ];
 
 // 定制：编译期硬编码专用服务器与 Key（不落盘、不可从界面修改）。
-pub const RENDEZVOUS_SERVERS: &[&str] = &["10.107.10.50:21116"];
+pub const RENDEZVOUS_SERVERS: &[&str] = &["192.168.200.100:21116"];
 pub const RS_PUB_KEY: &str = "JcaktOjI3FpEoXUknUMiUPrCaEyKAxQxykXWpNjfG2w=";
 
 pub const RENDEZVOUS_PORT: i32 = 21116;

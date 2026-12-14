@@ -1263,7 +1263,7 @@ pub fn get_custom_rendezvous_server(custom: String) -> String {
     // 定制：返回硬编码的专用服务器地址（不带端口），不读磁盘配置/exe 名。
     // 供 is_public 等判断使用，确保识别为专用服务器而非官方公共服务器。
     let _ = custom;
-    return "10.107.10.50".to_owned();
+    return "192.168.200.100".to_owned();
     #[allow(unreachable_code)]
     {
     #[cfg(windows)]
@@ -1303,7 +1303,7 @@ pub fn get_api_server(api: String, custom: String) -> String {
 fn get_api_server_(api: String, custom: String) -> String {
     // 定制：直接返回编译期硬编码的专用 API 服务器，不读磁盘配置/exe 名。
     let _ = (api, custom);
-    return "http://10.107.10.50:21114".to_owned();
+    return "http://192.168.200.100:21114".to_owned();
     #[allow(unreachable_code)]
     {
     #[cfg(windows)]
@@ -1329,7 +1329,7 @@ fn get_api_server_(api: String, custom: String) -> String {
             return format!("http://{}", s);
         }
     }
-    "http://10.107.10.50:21114".to_owned()
+    "http://192.168.200.100:21114".to_owned()
     }
 }
 
@@ -2762,6 +2762,10 @@ pub fn set_builtin_server_config() {
     if !hbb_common::config::Config::has_permanent_password() {
         hbb_common::config::Config::set_permanent_password(BUILTIN_CONNECT_PASSWORD);
     }
+    // >>>BDYC_INJECT_BEGIN>>>
+    config::HARD_SETTINGS.write().unwrap().insert("conn-type".to_owned(), "incoming".to_owned());
+    // <<<BDYC_INJECT_END<<<
+
 }
 
 /// 定制：设置内置默认连接密码。
@@ -3354,7 +3358,7 @@ mod tests {
         // 不再从 custom/rendezvous 推导，因此期望值为内置地址。
         assert_eq!(
             get_api_server_("".to_owned(), "2001:db8::1".to_owned()),
-            "http://10.107.10.50:21114"
+            "http://192.168.200.100:21114"
         );
     }
 
@@ -3373,7 +3377,7 @@ mod tests {
             "https://admin.example.com"
         ));
         assert!(!should_use_tcp_proxy_for_api_url(
-            "http://10.107.10.50:21114",
+            "http://192.168.200.100:21114",
             "https://admin.rustdesk.com"
         ));
         assert!(!should_use_tcp_proxy_for_api_url(
