@@ -746,3 +746,6 @@ const kCheckSoftwareUpdateFinish = 'check_software_update_finish';
 
 /// 定制：连接远程主机时自动使用的内置密码
 const String kBuiltinConnectPassword = 'Bdxxyl30542';
+
+/// 定制：首页是否显示 ID 连接输入框
+const bool kBdShowIdInput = false;
