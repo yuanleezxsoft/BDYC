@@ -64,8 +64,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         buildLeftPane(context),
-        if (!isIncomingOnly) const VerticalDivider(width: 1),
-        if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
+        if (kBdShowIdInput) const VerticalDivider(width: 1),
+        if (kBdShowIdInput) Expanded(child: buildRightPane(context)),
       ],
     ));
   }

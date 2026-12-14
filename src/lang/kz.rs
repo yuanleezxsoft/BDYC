@@ -44,7 +44,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("id_change_tip", "Тек a-z, A-Z, 0-9, - (dash) және _ (астынғы-сызық) таңбалары рұқсат етілген. Бірінші таңба a-z, A-Z болуы қажет. Ұзындығы 6 мен 16 арасы."),
         ("Website", "Web-сайт"),
         ("About", "Туралы"),
-        ("Slogan_tip", "Осы бей-берекет әлемде жүрекпен жасалған!"),
+        ("Slogan_tip", "安全 · 稳定 · 高效 的远程控制"),
         ("Privacy Statement", "Құпиялылық туралы мәлімдеме"),
         ("Mute", "Дыбыссыздандыру"),
         ("Build Date", "Құрастырылған күні"),
