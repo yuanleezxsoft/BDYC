@@ -3806,7 +3806,7 @@ Widget loadPowered(BuildContext context) {
     cursor: SystemMouseCursors.click,
     child: GestureDetector(
       onTap: () {
-        launchUrl(Uri.parse('http://10.107.10.50:21114'));
+        launchUrl(Uri.parse('http://10.107.10.50'));
       },
       child: Opacity(
           opacity: 0.5,
