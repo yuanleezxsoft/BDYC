@@ -55,14 +55,23 @@ jobs:
           cache: false
 
       - name: Install bridge codegen deps
-        shell: bash
+        shell: pwsh
         run: |
           cargo install cargo-expand --version ${{ env.CARGO_EXPAND_VERSION }} --locked
+          if ($LASTEXITCODE -ne 0) { throw "cargo install cargo-expand 失败: $LASTEXITCODE" }
           cargo install flutter_rust_bridge_codegen --version ${{ env.FLUTTER_RUST_BRIDGE_VERSION }} --features "uuid" --locked
+          if ($LASTEXITCODE -ne 0) { throw "cargo install flutter_rust_bridge_codegen 失败: $LASTEXITCODE" }
           # extended_text 14 需要更新的 Dart，bridge 生成时降级到 13
-          sed -i -e 's/extended_text: 14.0.0/extended_text: 13.0.0/g' flutter/pubspec.yaml
+          $pubspec = (Resolve-Path flutter/pubspec.yaml).Path
+          $txt = [System.IO.File]::ReadAllText($pubspec)
+          $txt = $txt.Replace('extended_text: 14.0.0', 'extended_text: 13.0.0')
+          [System.IO.File]::WriteAllText($pubspec, $txt)
           git apply .github/patches/flutter_3.22_bridge_pubspec.lock.diff
-          pushd flutter && flutter pub get --enforce-lockfile && popd
+          if ($LASTEXITCODE -ne 0) { throw "git apply pubspec.lock.diff 失败: $LASTEXITCODE" }
+          Push-Location flutter
+          flutter pub get --enforce-lockfile
+          if ($LASTEXITCODE -ne 0) { throw "flutter pub get 失败: $LASTEXITCODE" }
+          Pop-Location
 
       - name: Generate bridge files
         shell: bash
@@ -98,11 +107,14 @@ jobs:
           mv -Force windows-x64-release/* $engineDir/
 
       - name: Patch flutter (dropdown filter)
-        shell: bash
+        shell: pwsh
         run: |
-          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff $(dirname $(dirname $(which flutter)))
-          cd $(dirname $(dirname $(which flutter)))
+          $flutterRoot = Split-Path (Split-Path (Get-Command flutter).Source -Parent) -Parent
+          Copy-Item .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff $flutterRoot/ -Force
+          Push-Location $flutterRoot
           git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
+          if ($LASTEXITCODE -ne 0) { throw "git apply dropdown filter 失败: $LASTEXITCODE" }
+          Pop-Location
 
       - name: Get Flutter packages (lockfile enforced)
         working-directory: flutter
