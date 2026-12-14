@@ -1,6 +1,6 @@
-name: Build Windows 32-bit (宝东远程 极简版)
+name: Build Windows 32-bit (宝东 极简版)
 
-# 宝东远程 32 位极简版专用构建。
+# 宝东 32 位极简版专用构建。
 # 只构建 Windows x86（Sciter 原生界面，Flutter 不支持 32 位）。
 # 手动触发，或推送以 win32- 开头的 tag 时触发；不会跑全套 25 个 job，避免耗尽 Actions 配额。
 on:
@@ -109,27 +109,27 @@ jobs:
       - name: Build portable self-extracting exe
         shell: bash
         env:
-          # generate.py 会 print 中文路径（宝东远程.exe），Windows 默认 cp1252 会崩溃
+          # generate.py 会 print 中文路径（宝东.exe），Windows 默认 cp1252 会崩溃
           PYTHONIOENCODING: utf-8
         run: |
           sed -i '/dpiAware/d' res/manifest.xml
-          # 便携版解压后的主程序命名为「宝东远程.exe」（与安装版一致），
+          # 便携版解压后的主程序命名为「宝东.exe」（与安装版一致），
           # 打包时临时改名，打包完成后恢复 rustdesk.exe 供后续 Inno Setup 使用。
-          mv ./Release/rustdesk.exe "./Release/宝东远程.exe"
+          mv ./Release/rustdesk.exe "./Release/宝东.exe"
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../Release/ -o . -e "../../Release/宝东远程.exe"
+          python3 ./generate.py -f ../../Release/ -o . -e "../../Release/宝东.exe"
           popd
-          mv "./Release/宝东远程.exe" ./Release/rustdesk.exe
+          mv "./Release/宝东.exe" ./Release/rustdesk.exe
           mkdir -p ./out
-          mv ./target/release/rustdesk-portable-packer.exe "./out/宝东远程-32位-便携版.exe"
+          mv ./target/release/rustdesk-portable-packer.exe "./out/宝东-32位-便携版.exe"
 
       - name: Package Release folder
         shell: bash
         run: |
           cd ./Release
           # 打进 zip，保留完整安装文件（含 sciter.dll、驱动等）
-          powershell -Command "Compress-Archive -Path * -DestinationPath '../out/宝东远程-32位.zip' -Force"
+          powershell -Command "Compress-Archive -Path * -DestinationPath '../out/宝东-32位.zip' -Force"
 
       - name: Build installer (Inno Setup)
         shell: pwsh
@@ -147,22 +147,22 @@ jobs:
       - name: Upload EXE
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: 宝东远程-32位-便携版
-          path: ./out/宝东远程-32位-便携版.exe
+          name: 宝东-32位-便携版
+          path: ./out/宝东-32位-便携版.exe
           if-no-files-found: error
 
       - name: Upload Installer
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: 宝东远程-32位-安装版
-          path: ./out/宝东远程-32位-安装版.exe
+          name: 宝东-32位-安装版
+          path: ./out/宝东-32位-安装版.exe
           if-no-files-found: error
 
       - name: Upload ZIP
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: 宝东远程-32位-完整包
-          path: ./out/宝东远程-32位.zip
+          name: 宝东-32位-完整包
+          path: ./out/宝东-32位.zip
           if-no-files-found: error
 
       - name: Publish Release (on tag)
@@ -176,6 +176,6 @@ jobs:
           PYTHONIOENCODING: utf-8
         run: |
           python3 res/installer/publish_release.py \
-            "./out/宝东远程-32位-安装版.exe" \
-            "./out/宝东远程-32位-便携版.exe" \
-            "./out/宝东远程-32位.zip"
+            "./out/宝东-32位-安装版.exe" \
+            "./out/宝东-32位-便携版.exe" \
+            "./out/宝东-32位.zip"

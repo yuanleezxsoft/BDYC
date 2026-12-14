@@ -10,9 +10,9 @@
 #ifndef MyAppVersion
   #define MyAppVersion "1.5.3"
 #endif
-#define MyAppName "宝东远程"
+#define MyAppName "宝东"
 #define MyAppPublisher "YuanLi"
-#define MyAppExeName "宝东远程.exe"
+#define MyAppExeName "宝东.exe"
 #define MyAppSourceExe "rustdesk.exe"
 
 [Setup]
@@ -33,7 +33,7 @@ DisableProgramGroupPage=yes
 AllowNoIcons=yes
 
 OutputDir=..\..\out
-OutputBaseFilename=宝东远程-32位-安装版
+OutputBaseFilename=宝东-32位-安装版
 SetupIconFile=..\icon.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}
