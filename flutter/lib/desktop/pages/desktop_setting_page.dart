@@ -2671,7 +2671,7 @@ class _AboutState extends State<_About> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Copyright © ${DateTime.now().toString().substring(0, 4)} YuanLi\n$license',
+                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Copyright © 2026 YuanLi. All rights reserved.\n$license',
                             style: const TextStyle(color: Colors.white),
                           ),
                           Text(

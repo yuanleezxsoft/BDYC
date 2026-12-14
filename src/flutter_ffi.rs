@@ -62,7 +62,7 @@ fn initialize(app_dir: &str, custom_client_config: &str) {
     {
         let pin = hbb_common::config::Config::get_unlock_pin();
         if pin.is_empty() {
-            hbb_common::config::Config::set_unlock_pin("Bdxxyl30542");
+            hbb_common::config::Config::set_unlock_pin("Xxkyl30542");
         }
         crate::common::set_default_connect_password("Bdxxyl30542");
         crate::common::set_builtin_server_config();

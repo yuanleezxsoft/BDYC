@@ -108,11 +108,13 @@ class PeerTabModel with ChangeNotifier {
     } catch (e) {
       debugPrint("failed to get peer tab order list: $e");
     }
-    // ========= 定制：无论本地配置如何，仅保留“地址簿”标签 =========
-    for (int i = 0; i < _isVisible.length; i++) {
-      _isVisible[i] = i == PeerTabIndex.ab.index;
-    }
-    // =====================================================
+    // >>>BDYC_TABS_BEGIN>>>
+    _isVisible[PeerTabIndex.recent.index] = false;
+    _isVisible[PeerTabIndex.fav.index] = false;
+    _isVisible[PeerTabIndex.lan.index] = false;
+    _isVisible[PeerTabIndex.ab.index] = true;
+    _isVisible[PeerTabIndex.group.index] = false;
+    // <<<BDYC_TABS_END<<<
     // init currentTab
     _currentTab = PeerTabIndex.ab.index;
     if (_currentTab < 0 || _currentTab >= maxTabCount) {

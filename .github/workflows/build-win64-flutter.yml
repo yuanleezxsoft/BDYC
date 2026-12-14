@@ -250,7 +250,7 @@ jobs:
         shell: bash
         run: |
           cd ./Release
-          powershell -Command "Compress-Archive -Path * -DestinationPath '../out/宝东远程-64位.zip' -Force"
+          powershell -Command "Compress-Archive -Path * -DestinationPath '../out/宝东远程-64位' -Force"
 
       - name: Build installer (Inno Setup)
         shell: pwsh
@@ -271,7 +271,7 @@ jobs:
           path: |
             ./out/宝东远程-64位-安装版.exe
             ./out/宝东远程-64位-便携版.exe
-            ./out/宝东远程-64位.zip
+            ./out/宝东远程-64位
           if-no-files-found: error
 
       - name: Publish Release
@@ -285,4 +285,4 @@ jobs:
           python3 res/installer/publish_release_win64.py \
             "./out/宝东远程-64位-安装版.exe" \
             "./out/宝东远程-64位-便携版.exe" \
-            "./out/宝东远程-64位.zip"
+            "./out/宝东远程-64位"
