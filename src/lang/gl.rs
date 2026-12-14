@@ -44,7 +44,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("id_change_tip", "Só se permiten caracteres a-z, A-Z, 0-9, - (guión) e _ (guión baixo). A primeira letra debe ser a-z, A-Z. Lonxitude entre 6 e 16."),
         ("Website", "Sitio web"),
         ("About", "Sobre"),
-        ("Slogan_tip", "Feito con agarimo neste mundo caótico!"),
+        ("Slogan_tip", "安全 · 稳定 · 高效 的远程控制"),
         ("Privacy Statement", "Declaración de privacidade"),
         ("Mute", "Silenciar"),
         ("Build Date", "Data de compilación"),

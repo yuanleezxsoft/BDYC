@@ -44,7 +44,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("id_change_tip", "فقط کاراکترهای a-z، A-Z، 0-9، - (خط تیره) و _ (زیرخط) مجاز هستند. حرف اول باید یکی از حروف انگلیسی (a-z یا A-Z) و طول آن بین 6 تا 16 کاراکتر باشد."),
         ("Website", "وب‌سایت"),
         ("About", "درباره"),
-        ("Slogan_tip", "ساخته‌شده با ❤️ در این دنیای پر هرج‌ومرج!"),
+        ("Slogan_tip", "安全 · 稳定 · 高效 的远程控制"),
         ("Privacy Statement", "بیانیه حریم خصوصی"),
         ("Mute", "بی‌صدا"),
         ("Build Date", "تاریخ ساخت"),
