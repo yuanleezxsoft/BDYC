@@ -44,6 +44,45 @@ jobs:
           echo "VERSION=$v" >> "$GITHUB_ENV"
           echo "构建版本: $v"
 
+      # Windows runner 的 Git Bash 不带 unzip，subosito/flutter-action 的 setup.sh
+      # 会因 "unzip: command not found" 解压失败（且仍返回成功），导致 Flutter 实际
+      # 没装进缓存。这里用 Windows 自带的 bsdtar(tar.exe) 提供一个最小 unzip 垫片。
+      - name: Provide unzip shim for Git Bash
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          cat > "$RUNNER_TEMP/bin/unzip" <<'EOF'
+          #!/usr/bin/env bash
+          # minimal unzip shim backed by Windows bsdtar (supports .zip)
+          quiet=0; dest="."; archive=""
+          while [ $# -gt 0 ]; do
+            case "$1" in
+              -q) quiet=1; shift ;;
+              -o|-O) shift ;;
+              -d) dest="$2"; shift 2 ;;
+              -*) shift ;;
+              *) archive="$1"; shift ;;
+            esac
+          done
+          if [ -z "$archive" ]; then echo "unzip: missing archive" >&2; exit 1; fi
+          mkdir -p "$dest"
+          archive_win="$(cygpath -w "$archive")"
+          dest_win="$(cygpath -w "$dest")"
+          if [ "$quiet" = "1" ]; then
+            "/c/Windows/System32/tar.exe" -xf "$archive_win" -C "$dest_win" >/dev/null 2>&1
+          else
+            "/c/Windows/System32/tar.exe" -xf "$archive_win" -C "$dest_win"
+          fi
+          EOF
+          chmod +x "$RUNNER_TEMP/bin/unzip"
+          echo "$(cygpath -w "$RUNNER_TEMP/bin")" >> "$GITHUB_PATH"
+          # 自检：确认垫片能解压 zip
+          python3 -c "import zipfile,os;p=os.path.join(os.environ['RUNNER_TEMP'],'_unzip_test.zip');z=zipfile.ZipFile(p,'w');z.writestr('hello.txt','ok');z.close()"
+          "$RUNNER_TEMP/bin/unzip" -q -o "$RUNNER_TEMP/_unzip_test.zip" -d "$RUNNER_TEMP/_unzip_test"
+          test -f "$RUNNER_TEMP/_unzip_test/hello.txt" || { echo "unzip shim self-test failed"; exit 1; }
+          rm -rf "$RUNNER_TEMP/_unzip_test" "$RUNNER_TEMP/_unzip_test.zip"
+          echo "unzip shim ready"
+
       # ---------- 1) 生成 flutter-rust-bridge（Flutter 3.22.3）----------
       - name: Install Flutter 3.22.3 for bridge generation
         id: flutter_bridge
