@@ -1,0 +1,237 @@
+name: Build Windows 64-bit (宝东远程 正常版)
+
+# 宝东远程 64 位正常版（Flutter）专用构建。
+# 单 job 全内联：生成 flutter-rust-bridge → 编译 Flutter Windows x64 → 打包
+# （便携版 exe / Inno 安装版 / zip）→ 发布 Release。
+# 刻意不依赖 generate-bridge / TopMostWindow 等前置 job，避免跨 job 产物传递
+# 时偶发的 digest-mismatch 失败，也不跑全套 25 个 job 耗尽 Actions 配额。
+# 手动触发，或推送以 win64- 开头的 tag 时触发。
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'win64-*'
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: "3.24.5"          # 主编译 Flutter（x64 稳定版）
+  BRIDGE_FLUTTER_VERSION: "3.22.3"   # 生成 bridge 用的 Flutter
+  FLUTTER_RUST_BRIDGE_VERSION: "1.80.1"
+  CARGO_EXPAND_VERSION: "1.0.95"
+  RUST_VERSION: "1.75"
+  LLVM_VERSION: "15.0.6"
+  VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
+  PYTHONUTF8: "1"
+
+jobs:
+  build-win64-flutter:
+    name: Windows x64 (x86_64-pc-windows-msvc)
+    runs-on: windows-2022
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+
+      - name: Resolve version from Cargo.toml
+        shell: bash
+        run: |
+          v=$(grep -m1 '^version' Cargo.toml | sed -E 's/version *= *"([^"]+)".*/\1/')
+          if [ -z "$v" ]; then echo "failed to read version"; exit 1; fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          echo "构建版本: $v"
+
+      # ---------- 1) 生成 flutter-rust-bridge（Flutter 3.22.3）----------
+      - name: Install Flutter 3.22.3 for bridge generation
+        id: flutter_bridge
+        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        with:
+          channel: "stable"
+          flutter-version: ${{ env.BRIDGE_FLUTTER_VERSION }}
+          architecture: x64
+          cache: false
+
+      - name: Install bridge codegen deps
+        shell: bash
+        run: |
+          cargo install cargo-expand --version ${{ env.CARGO_EXPAND_VERSION }} --locked
+          cargo install flutter_rust_bridge_codegen --version ${{ env.FLUTTER_RUST_BRIDGE_VERSION }} --features "uuid" --locked
+          # extended_text 14 需要更新的 Dart，bridge 生成时降级到 13
+          sed -i -e 's/extended_text: 14.0.0/extended_text: 13.0.0/g' flutter/pubspec.yaml
+          git apply .github/patches/flutter_3.22_bridge_pubspec.lock.diff
+          pushd flutter && flutter pub get --enforce-lockfile && popd
+
+      - name: Generate bridge files
+        shell: bash
+        run: |
+          ~/.cargo/bin/flutter_rust_bridge_codegen \
+            --rust-input ./src/flutter_ffi.rs \
+            --dart-output ./flutter/lib/generated_bridge.dart \
+            --c-output ./flutter/macos/Runner/bridge_generated.h
+          cp ./flutter/macos/Runner/bridge_generated.h ./flutter/ios/Runner/bridge_generated.h
+          # 生成完成，恢复 bridge 阶段对 pubspec 的临时改动，交回 3.24.5 状态
+          git checkout -- flutter/pubspec.yaml flutter/pubspec.lock
+          echo "generated bridge files:"
+          ls -l ./src/bridge_generated*.rs ./flutter/lib/generated_bridge*.dart
+
+      # ---------- 2) 切 Flutter 3.24.5 编译主程序 ----------
+      - name: Install Flutter 3.24.5 for build
+        uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
+        with:
+          channel: "stable"
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          architecture: x64
+          cache: false
+
+      - name: Replace engine with rustdesk custom flutter engine
+        shell: pwsh
+        run: |
+          flutter doctor -v
+          flutter precache --windows
+          Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
+          if ((Get-FileHash windows-x64-release.zip -Algorithm SHA256).Hash -ne 'ec8cabf36ee4ff24c8d98de25b00e70781eb03876265aee84d0fe554a110036e') { throw 'windows-x64-release.zip: SHA-256 mismatch' }
+          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
+          $engineDir = "C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release"
+          mv -Force windows-x64-release/* $engineDir/
+
+      - name: Patch flutter (dropdown filter)
+        shell: bash
+        run: |
+          cp .github/patches/flutter_3.24.4_dropdown_menu_enableFilter.diff $(dirname $(dirname $(which flutter)))
+          cd $(dirname $(dirname $(which flutter)))
+          git apply flutter_3.24.4_dropdown_menu_enableFilter.diff
+
+      - name: Get Flutter packages (lockfile enforced)
+        working-directory: flutter
+        run: flutter pub get --enforce-lockfile
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@e97e2d8cc328f1b50210efc529dca0028893a2d9 # v1
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+          targets: x86_64-pc-windows-msvc
+          components: "rustfmt"
+
+      - name: Install LLVM and Clang
+        uses: KyleMayes/install-llvm-action@ebc0426251bc40c7cd31162802432c68818ab8f0 # v2.0.9
+        with:
+          version: ${{ env.LLVM_VERSION }}
+
+      - name: Setup vcpkg
+        uses: lukka/run-vcpkg@b1a0dd252f06b9e25b3c022a9a03bd7a427fb6a2 # v11
+        with:
+          vcpkgDirectory: C:\vcpkg
+          vcpkgGitCommitId: ${{ env.VCPKG_COMMIT_ID }}
+          doNotCache: true
+
+      - name: Install vcpkg dependencies (x64 static)
+        shell: bash
+        env:
+          VCPKG_BINARY_SOURCES: "clear"
+          VCPKG_DEFAULT_HOST_TRIPLET: x64-windows-static
+        run: |
+          if ! $VCPKG_ROOT/vcpkg install --triplet x64-windows-static \
+            --x-install-root="$VCPKG_ROOT/installed"; then
+            find "${VCPKG_ROOT}/" -name "*.log" | while read -r f; do
+              echo "=== $f ==="; cat "$f"; echo
+            done
+            exit 1
+          fi
+
+      - name: Install usbmmidd driver files
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri https://github.com/rustdesk-org/rdev/releases/download/usbmmidd_v2/usbmmidd_v2.zip -OutFile usbmmidd_v2.zip
+          if ((Get-FileHash usbmmidd_v2.zip -Algorithm SHA256).Hash -ne '629b51e9944762bae73948171c65d09a79595cf4c771a82ebc003fbba5b24f51') { throw 'usbmmidd_v2.zip: SHA-256 mismatch' }
+          Expand-Archive usbmmidd_v2.zip -DestinationPath . -Force
+          Remove-Item -Path usbmmidd_v2\Win32 -Recurse -ErrorAction SilentlyContinue
+          Remove-Item -Path "usbmmidd_v2\deviceinstaller64.exe", "usbmmidd_v2\deviceinstaller.exe", "usbmmidd_v2\usbmmidd.bat" -ErrorAction SilentlyContinue
+
+      - name: Build rustdesk (Flutter x64)
+        shell: pwsh
+        run: |
+          python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
+          mkdir -p ./Release
+          # Flutter 产物目录 -> ./Release
+          Copy-Item -Recurse -Force .\flutter\build\windows\x64\runner\Release\* .\Release\
+          # 主程序改名为品牌名（安装版依赖 "宝东远程.exe"）
+          mv .\Release\rustdesk.exe .\Release\宝东远程.exe
+          # 虚拟显示 dll
+          if (Test-Path .\target\release\deps\dylib_virtual_display.dll) {
+            Copy-Item -Force .\target\release\deps\dylib_virtual_display.dll .\Release\
+          }
+          # 虚拟显示器驱动
+          mv -Force .\usbmmidd_v2 .\Release\usbmmidd_v2
+          Get-ChildItem .\Release | Select-Object Name, Length | Format-Table -AutoSize
+
+      - name: Verify 64-bit build
+        shell: pwsh
+        run: |
+          $f = '.\Release\宝东远程.exe'
+          if (-not (Test-Path $f)) { throw "宝东远程.exe not found" }
+          $fs = [System.IO.File]::OpenRead((Resolve-Path $f))
+          $br = New-Object System.IO.BinaryReader($fs)
+          $fs.Seek(0x3C, 'Begin') | Out-Null
+          $peOff = $br.ReadInt32()
+          $fs.Seek($peOff + 4, 'Begin') | Out-Null
+          $machine = $br.ReadUInt16()
+          $br.Close(); $fs.Close()
+          Write-Host ("Machine=0x{0:X4}" -f $machine)
+          if ($machine -ne 0x8664) { throw "Not a 64-bit executable (machine=0x$('{0:X4}' -f $machine))" }
+
+      - name: Build portable self-extracting exe
+        shell: bash
+        run: |
+          sed -i '/dpiAware/d' res/manifest.xml
+          # 打包时临时恢复 rustdesk.exe 供 generate.py 使用，随后改回品牌名
+          mv "./Release/宝东远程.exe" ./Release/rustdesk.exe
+          pushd ./libs/portable
+          pip3 install -r requirements.txt
+          python3 ./generate.py -f ../../Release/ -o . -e "../../Release/rustdesk.exe"
+          popd
+          mkdir -p ./out
+          mv ./target/release/rustdesk-portable-packer.exe "./out/宝东远程-64位-便携版.exe"
+
+      - name: Package ZIP
+        shell: bash
+        run: |
+          cd ./Release
+          powershell -Command "Compress-Archive -Path * -DestinationPath '../out/宝东远程-64位.zip' -Force"
+
+      - name: Build installer (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { $iscc = "C:\Program Files\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found" }
+          & $iscc "/DMyAppVersion=$env:VERSION" "res\installer\win64.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compile failed: $LASTEXITCODE" }
+          if (-not (Get-ChildItem -Path .\out -Filter *.exe)) { throw "installer not produced" }
+          Get-ChildItem .\out | Select-Object Name, Length | Format-Table -AutoSize
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: 宝东远程-64位
+          path: |
+            ./out/宝东远程-64位-安装版.exe
+            ./out/宝东远程-64位-便携版.exe
+            ./out/宝东远程-64位.zip
+          if-no-files-found: error
+
+      - name: Publish Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          VERSION: ${{ env.VERSION }}
+        run: |
+          python3 res/installer/publish_release_win64.py \
+            "./out/宝东远程-64位-安装版.exe" \
+            "./out/宝东远程-64位-便携版.exe" \
+            "./out/宝东远程-64位.zip"
