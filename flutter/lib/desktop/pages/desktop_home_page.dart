@@ -64,8 +64,8 @@ class _DesktopHomePageState extends State<DesktopHomePage>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         buildLeftPane(context),
-        if (!isIncomingOnly) const VerticalDivider(width: 1),
-        if (!isIncomingOnly) Expanded(child: buildRightPane(context)),
+        if (!isIncomingOnly || kBdShowIdInput) const VerticalDivider(width: 1),
+        if (!isIncomingOnly || kBdShowIdInput) Expanded(child: buildRightPane(context)),
       ],
     ));
   }
@@ -116,7 +116,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
         },
       ),
     ];
-    if (isIncomingOnly) {
+    if (true) {  // BDYC: 始终显示连接服务器状态
       children.addAll([
         Divider(),
         OnlineStatusWidget(
