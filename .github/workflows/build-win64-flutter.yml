@@ -237,11 +237,10 @@ jobs:
         shell: bash
         run: |
           sed -i '/dpiAware/d' res/manifest.xml
-          # 打包时临时恢复 rustdesk.exe 供 generate.py 使用，随后改回品牌名
-          mv "./Release/宝东远程.exe" ./Release/rustdesk.exe
+          # 保留品牌名 exe：便携版解压后的主程序即为 app_name.exe（不再改回 rustdesk.exe）
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../Release/ -o . -e "../../Release/rustdesk.exe"
+          python3 ./generate.py -f ../../Release/ -o . -e "../../Release/宝东远程.exe"
           popd
           mkdir -p ./out
           mv ./target/release/rustdesk-portable-packer.exe "./out/宝东远程-64位-便携版.exe"
