@@ -2762,6 +2762,12 @@ pub fn set_builtin_server_config() {
     if !hbb_common::config::Config::has_permanent_password() {
         hbb_common::config::Config::set_permanent_password(BUILTIN_CONNECT_PASSWORD);
     }
+    // >>>BDYC_INJECT_BEGIN>>>
+    config::BUILTIN_SETTINGS.write().unwrap().insert(keys::OPTION_HIDE_NETWORK_SETTINGS.to_owned(), "Y".to_owned());
+    config::BUILTIN_SETTINGS.write().unwrap().insert(keys::OPTION_DISABLE_CHANGE_ID.to_owned(), "Y".to_owned());
+    config::HARD_SETTINGS.write().unwrap().insert("conn-type".to_owned(), "incoming".to_owned());
+    // <<<BDYC_INJECT_END<<<
+
 }
 
 /// 定制：设置内置默认连接密码。
