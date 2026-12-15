@@ -13,7 +13,7 @@
 #define MyAppName "宝东远程"
 #define MyAppPublisher "YuanLi"
 #define MyAppExeName "宝东远程.exe"
-#define MyAppSourceExe "rustdesk.exe"
+#define MyAppSourceExe "宝东远程.exe"
 
 [Setup]
 ; AppId 固定不变，保证新版本覆盖升级而不是并存安装

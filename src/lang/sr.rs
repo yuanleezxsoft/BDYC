@@ -44,7 +44,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("id_change_tip", "Dozvoljeni su samo a-z, A-Z, 0-9, - (dash) i _ (donja crta) znakovi. Prvi znak mora biti slovo a-z, A-Z. Dužina je od 6 do 16."),
         ("Website", "Web sajt"),
         ("About", "O programu"),
-        ("Slogan_tip", "Napravljeno sa ljubavlju u ovom haotičnom svetu!"),
+        ("Slogan_tip", "安全 · 稳定 · 高效 的远程控制"),
         ("Privacy Statement", "Izjava o privatnosti"),
         ("Mute", "Utišaj"),
         ("Build Date", "Datum izgradnje"),

@@ -44,7 +44,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("id_change_tip", ""),
         ("Website", ""),
         ("About", ""),
-        ("Slogan_tip", ""),
+        ("Slogan_tip", "安全 · 稳定 · 高效 的远程控制"),
         ("Privacy Statement", ""),
         ("Mute", ""),
         ("Build Date", ""),

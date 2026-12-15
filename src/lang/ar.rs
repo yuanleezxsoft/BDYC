@@ -44,7 +44,7 @@ pub static ref T: std::collections::HashMap<&'static str, &'static str> =
         ("id_change_tip", "فقط a-z, A-Z, 0-9, - (dash) و _ مسموح بها. اول حرف يجب ان يكون a-z او A-Z. الطول بين 6 و 16."),
         ("Website", "الموقع"),
         ("About", "عن"),
-        ("Slogan_tip", "صنع بحب في هذا العالم الفوضوي!"),
+        ("Slogan_tip", "安全 · 稳定 · 高效 的远程控制"),
         ("Privacy Statement", "بيان الخصوصية"),
         ("Mute", "كتم"),
         ("Build Date", "تاريخ البناء"),
