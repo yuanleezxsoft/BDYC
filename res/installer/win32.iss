@@ -57,7 +57,7 @@ RestartIfNeededByRun=no
 Name: "chs"; MessagesFile: "ChineseSimplified.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加任务："; Flags: checkedonce
+; 无安装任务（桌面/开始菜单快捷方式已按配置关闭）
 
 [Files]
 ; 主程序单独复制并改名（is_installed 依赖 "宝东远程.exe"）
@@ -66,9 +66,7 @@ Source: "..\..\Release\{#MyAppSourceExe}"; DestDir: "{app}"; DestName: "{#MyAppE
 Source: "..\..\Release\*"; DestDir: "{app}"; Excludes: "{#MyAppSourceExe}"; Flags: ignoreversion recursesubdirs createallsubdirs restartreplace
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\卸载 {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Registry]
 ; 程序据此判断"已安装"，从而以安装版形态运行（服务/自启由程序在此模式下启用）
